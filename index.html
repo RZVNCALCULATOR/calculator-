@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Calculator Trading RZVN</title>
+<style>
+:root{--bg:#000;--panel:#0b0f17;--fg:#fff;--mut:#3179f5;--line:#1c2a44;--acc:#3179f5;--on:#fff;--bad:#ff6b7d;color-scheme:dark}
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.45 system-ui,sans-serif;padding:16px}
+main{max-width:460px;margin:auto;display:grid;gap:12px}h1{margin:0;font-size:24px}p{margin:0;color:var(--mut)}.col{display:grid;gap:12px}
+section,article{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;display:grid;gap:10px}
+label{display:grid;gap:4px;font-size:13px;color:var(--mut)}input,select,button{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;min-width:0;width:100%}
+button{cursor:pointer}nav button[aria-pressed=true]{background:var(--acc);color:var(--on);border-color:var(--acc);font-weight:700}
+nav,.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.big{font-size:40px;font-weight:800;color:var(--acc);font-variant-numeric:tabular-nums}.bad{color:var(--bad)}
+</style>
+</head>
+<body>
+<main>
+<header><h1>Calculator Trading RZVN</h1><p>Vois ce que tu risques avant d’entrer.</p></header>
+<nav><button id="tc" aria-pressed="true">Calculateur</button><button id="tb" aria-pressed="false">Bougies</button></nav>
+<div id="calc" class="col">
+<section>
+<label>Monnaie<select id="cur"><option value="EUR">Euro (€)</option><option value="USD">Dollar ($)</option></select></label>
+<label>Instrument<select id="ins"></select></label>
+<label><span id="lotl">Lots</span><select id="lot"></select></label>
+<div class="two"><label>Prix d’entrée<input id="en" type="number" inputmode="decimal" step="any" value="2650"></label><label>Stop loss<input id="sl" type="number" inputmode="decimal" step="any" value="2645"></label></div>
+<div><div class="big" id="size"></div><p id="detail"></p></div>
+</section>
+<section><b>Fonds propres ou PropFirm</b>
+<label>Type de compte<select id="type"><option value="prop">PropFirm</option><option value="own">Fonds propres</option></select></label>
+<label><span id="capl">Ton capital (€)</span><input id="cap" type="number" inputmode="decimal" value="1000"></label>
+<p id="rule"></p></section>
+</div>
+<div id="bg" class="col" hidden></div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+// nom, valeur en $ d'un mouvement de 1,00 pour 1 contrat ou 1 lot, décimales de taille
+const I=[['MGC (Micro Gold)',10,0],['GC (Gold)',100,0],['MNQ (Micro Nasdaq)',2,0],['NQ (Nasdaq)',20,0],['MES (Micro S&P)',5,0],['ES (S&P)',50,0],['XAUUSD (lots, 100 oz)',100,2],['EURUSD (lots)',100000,2]];
+I.forEach((v,i)=>$('ins').add(new Option(v[0],i)));
+function sizes(){const dec=I[$('ins').value][2],list=dec?Array.from({length:200},(_,i)=>((i+1)/100).toFixed(2)):Array.from({length:20},(_,i)=>String(i+1));
+$('lot').replaceChildren(...list.map(v=>new Option(v,v)));$('lot').value=dec?'0.10':'1';$('lotl').textContent=dec?'Lots (0.01 à 2)':'Contrats (1 à 20)'}
+function calc(){const val=I[$('ins').value][1],n=+$('lot').value,d=Math.abs($('en').value-$('sl').value),ok=d>0&&$('en').value&&$('sl').value,real=ok?n*d*val:0;
+const eur=$('cur').value==='EUR',sym=eur?'€':'$',rate=eur?0.92:1,shown=real*rate;
+$('capl').textContent='Ton capital ('+sym+')';
+$('size').textContent=ok?'-'+shown.toFixed(2)+' '+sym:'—';
+$('detail').textContent=ok?'Perte si le stop est touché (hors frais et slippage).'+(eur?' Taux fixe : 1 $ = 0,92 €.':''):'Remplis l’entrée et le stop.';
+let msg='Indique ton capital, l’entrée et le stop.',bad=false;
+const cap=+$('cap').value;if(cap>0&&ok){const pc=shown/cap*100;bad=pc>2;msg='Tu risques '+pc.toFixed(1)+' % de ton capital'+(bad?', c’est élevé.':'.')}
+$('rule').textContent=msg;$('rule').className=bad?'bad':''}
+$('ins').value=I.findIndex(v=>v[0].startsWith('XAUUSD'));sizes();
+document.querySelectorAll('#calc input,#calc select').forEach(e=>e.oninput=calc);
+$('ins').oninput=()=>{sizes();calc()};
+// chaque bougie : [ouverture, haut, bas, clôture] sur une échelle de 0 à 100
+const P=[
+['Doji','Ouverture et clôture presque au même prix : le marché hésite.',[[50,85,15,51]]],
+['Marteau (Hammer)','Longue mèche basse après une baisse : les acheteurs ont repoussé le prix.',[[68,82,10,80]]],
+['Étoile filante (Shooting Star)','Longue mèche haute après une hausse : les vendeurs ont repoussé le prix.',[[32,90,18,20]]],
+['Marubozu','Grand corps sans mèche : un camp domine nettement.',[[10,90,10,90]]],
+['Toupie (Spinning Top)','Petit corps et deux mèches : indécision.',[[43,82,18,57]]],
+['Avalement haussier','La bougie haussière recouvre le corps de la baissière précédente.',[[60,65,35,40],[35,80,30,75]]],
+['Avalement baissier','La bougie baissière recouvre le corps de la haussière précédente.',[[40,65,35,60],[65,70,20,25]]],
+['Étoile du matin','Baisse, petite bougie d’hésitation, puis forte hausse : possible retournement haussier.',[[85,90,40,45],[32,40,20,28],[40,85,35,80]]],
+['Étoile du soir','Hausse, petite bougie d’hésitation, puis forte baisse : possible retournement baissier.',[[15,60,10,55],[68,80,60,72],[60,65,15,20]]]];
+const svg=c=>`<svg viewBox="0 0 ${c.length*30} 100" width="${c.length*30}" height="100" aria-hidden="true">`+c.map(([o,h,l,cl],i)=>{const col=cl>=o?'#3179f5':'#fff',m=i*30+15;return`<line x1="${m}" x2="${m}" y1="${100-h}" y2="${100-l}" stroke="${col}" stroke-width="2"/><rect x="${m-9}" y="${100-Math.max(o,cl)}" width="18" height="${Math.max(2,Math.abs(cl-o))}" fill="${col}"/>`}).join('')+'</svg>';
+$('bg').innerHTML='<p>Bleu : bougie haussière. Blanc : baissière. Un signal seul ne suffit pas, regarde le contexte.</p>'+P.map(([n,t,c])=>`<article style="grid-template-columns:90px minmax(0,1fr);align-items:center"><div>${svg(c)}</div><div><b>${n}</b><p>${t}</p></div></article>`).join('');
+for(const[b,c]of[['tc',true],['tb',false]])$(b).onclick=()=>{$('calc').hidden=!c;$('bg').hidden=c;$('tc').setAttribute('aria-pressed',c);$('tb').setAttribute('aria-pressed',!c)};
+calc();
+</script>
+</body>
+</html>
